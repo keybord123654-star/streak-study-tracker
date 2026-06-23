@@ -8,5 +8,13 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: './src/test-setup.ts',
+    // Node's experimental built-in `localStorage` global
+    // (--experimental-webstorage, on by default in newer Node versions)
+    // shadows jsdom's window.localStorage with a broken stub (missing
+    // methods like `.clear()`). Disable it for test worker processes so
+    // jsdom's real Storage implementation is used instead.
+    env: {
+      NODE_OPTIONS: '--no-experimental-webstorage',
+    },
   },
 })
