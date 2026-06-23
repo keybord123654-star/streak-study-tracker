@@ -9,9 +9,14 @@ function startOfDay(d: Date): Date {
   return new Date(dayKey(d) + 'T00:00:00.000Z')
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000
+
+function rangeBoundsMs(start: Date, end: Date): [number, number] {
+  return [startOfDay(start).getTime(), startOfDay(end).getTime() + DAY_MS - 1]
+}
+
 export function totalsForRange(sessions: Session[], start: Date, end: Date): number {
-  const startMs = startOfDay(start).getTime()
-  const endMs = startOfDay(end).getTime() + 24 * 60 * 60 * 1000 - 1
+  const [startMs, endMs] = rangeBoundsMs(start, end)
   return sessions
     .filter((s) => {
       const t = new Date(s.startedAt).getTime()
@@ -51,8 +56,7 @@ export function last14DaysSeries(
 }
 
 export function bySubject(sessions: Session[], start: Date, end: Date): Record<string, number> {
-  const startMs = startOfDay(start).getTime()
-  const endMs = startOfDay(end).getTime() + 24 * 60 * 60 * 1000 - 1
+  const [startMs, endMs] = rangeBoundsMs(start, end)
   const result: Record<string, number> = {}
   for (const s of sessions) {
     const t = new Date(s.startedAt).getTime()
