@@ -15,12 +15,7 @@ type State = {
 }
 
 type Action =
-  | {
-      type: 'tick'
-      workSec: number
-      breakSec: number
-      onIntervalEnd?: (endedPhase: PomodoroPhase) => void
-    }
+  | { type: 'tick'; workSec: number; breakSec: number }
   | { type: 'reset'; workSec: number }
 
 function reducer(state: State, action: Action): State {
@@ -30,7 +25,6 @@ function reducer(state: State, action: Action): State {
   if (state.remainingSec > 1) {
     return { phase: state.phase, remainingSec: state.remainingSec - 1 }
   }
-  action.onIntervalEnd?.(state.phase)
   const nextPhase: PomodoroPhase = state.phase === 'work' ? 'break' : 'work'
   return {
     phase: nextPhase,
@@ -52,16 +46,33 @@ export function usePomodoro({ workMin, breakMin, onIntervalEnd }: Options) {
   workMinRef.current = workMin
   const breakMinRef = useRef(breakMin)
   breakMinRef.current = breakMin
+  // Mirrors `state` but is updated synchronously by this effect on every
+  // tick, independent of React's render cycle. This is needed because under
+  // fake timers (and in general, since dispatches within the same effect
+  // don't re-render between ticks) `state` itself may be stale across
+  // consecutive interval callbacks within the same flush.
+  const tickStateRef = useRef(state)
+  tickStateRef.current = state
 
   useEffect(() => {
     if (!isRunning) return
     intervalRef.current = setInterval(() => {
-      dispatch({
-        type: 'tick',
-        workSec: workMinRef.current * 60,
-        breakSec: breakMinRef.current * 60,
-        onIntervalEnd: onIntervalEndRef.current,
-      })
+      const { phase, remainingSec } = tickStateRef.current
+      const workSec = workMinRef.current * 60
+      const breakSec = breakMinRef.current * 60
+
+      if (remainingSec <= 1) {
+        onIntervalEndRef.current?.(phase)
+        const nextPhase: PomodoroPhase = phase === 'work' ? 'break' : 'work'
+        tickStateRef.current = {
+          phase: nextPhase,
+          remainingSec: nextPhase === 'work' ? workSec : breakSec,
+        }
+      } else {
+        tickStateRef.current = { phase, remainingSec: remainingSec - 1 }
+      }
+
+      dispatch({ type: 'tick', workSec, breakSec })
     }, 1000)
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current)
@@ -72,6 +83,7 @@ export function usePomodoro({ workMin, breakMin, onIntervalEnd }: Options) {
   const pause = useCallback(() => setIsRunning(false), [])
   const reset = useCallback(() => {
     setIsRunning(false)
+    tickStateRef.current = { phase: 'work', remainingSec: workMin * 60 }
     dispatch({ type: 'reset', workSec: workMin * 60 })
   }, [workMin])
 
