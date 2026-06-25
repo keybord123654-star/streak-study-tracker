@@ -21,6 +21,7 @@ export default function App() {
   const [activeMode, setActiveMode] = useState<SessionMode>('plain')
   const [finishedDurationSec, setFinishedDurationSec] = useState(0)
   const [finishedDistractions, setFinishedDistractions] = useState(0)
+  const [sessionStartedAt, setSessionStartedAt] = useState<string | null>(null)
 
   const timer = useTimer()
   const pomodoro = usePomodoro({
@@ -44,8 +45,12 @@ export default function App() {
   function handleStart(subject: string, mode: SessionMode) {
     setActiveSubject(subject)
     setActiveMode(mode)
+    setSessionStartedAt(new Date().toISOString())
     timer.start()
-    if (mode === 'pomodoro') pomodoro.start()
+    if (mode === 'pomodoro') {
+      pomodoro.reset()
+      pomodoro.start()
+    }
     setView('focus')
   }
 
@@ -63,14 +68,14 @@ export default function App() {
     setFinishedDurationSec(timer.elapsedSec)
     setFinishedDistractions(timer.distractions)
     timer.stop()
-    pomodoro.pause()
+    if (activeMode === 'pomodoro') pomodoro.pause()
     setView('sessionEnd')
   }
 
   function handleSaveSession(note: string) {
     addSession({
       subject: activeSubject,
-      startedAt: new Date(Date.now() - finishedDurationSec * 1000).toISOString(),
+      startedAt: sessionStartedAt ?? new Date(Date.now() - finishedDurationSec * 1000).toISOString(),
       durationSec: finishedDurationSec,
       distractions: finishedDistractions,
       note,
