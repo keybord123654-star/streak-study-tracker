@@ -2,11 +2,14 @@
 import type { Session } from './storage'
 
 function dayKey(d: Date): string {
-  return d.toISOString().slice(0, 10)
+  const year = d.getFullYear()
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
 }
 
 function startOfDay(d: Date): Date {
-  return new Date(dayKey(d) + 'T00:00:00.000Z')
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate())
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000

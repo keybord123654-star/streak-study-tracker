@@ -28,6 +28,17 @@ describe('totalsForRange', () => {
   })
 })
 
+describe('totalsForRange (local-time bucketing)', () => {
+  it('buckets a late-evening local session into the same local day, not the next UTC day', () => {
+    // 23:30 in a UTC+9 zone is 14:30 UTC the same day, but 23:30 UTC the next
+    // calendar day in UTC terms — this session must land in the local "today"
+    // bucket, matching how Dashboard.tsx reasons about week/month boundaries.
+    const sessions = [makeSession({ startedAt: '2026-06-24T23:30:00.000+09:00', durationSec: 500 })]
+    const total = totalsForRange(sessions, new Date(2026, 5, 24), new Date(2026, 5, 24))
+    expect(total).toBe(500)
+  })
+})
+
 describe('streak', () => {
   it('counts consecutive days ending today', () => {
     const today = new Date('2026-06-24T12:00:00.000Z')
